@@ -55,6 +55,7 @@ async def fake() -> AsyncIterator[FakeTesira]:
         server.add(level, "mute", False, 1)
         if gate:
             server.add(gate, "mute", True, 1)  # microphones blocked
+            server.add(gate, "level", -20.0, 1)
         if ducker:
             server.add(ducker, "bypass", False)
             server.add(ducker, "duckingLevel", -20.0)

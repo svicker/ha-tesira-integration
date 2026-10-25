@@ -103,6 +103,7 @@ class TesiraCoordinator:
                 self._watch(self.router_key(zone))
             if zone.gate:
                 self._watch(self.gate_key(zone))
+                self._watch(self.mic_level_key(zone))
 
         self.client.set_callbacks(
             on_push=self._on_push,
@@ -131,6 +132,12 @@ class TesiraCoordinator:
     def gate_key(zone: ZoneConfig) -> Key:
         assert zone.gate is not None
         return (zone.gate, ATTR_MUTE, LEVEL_INDEX)
+
+    @staticmethod
+    def mic_level_key(zone: ZoneConfig) -> Key:
+        """Level of the gate block (independent of its mute)."""
+        assert zone.gate is not None
+        return (zone.gate, ATTR_LEVEL, LEVEL_INDEX)
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -318,6 +325,10 @@ class TesiraCoordinator:
                 index,
             )
         return name
+
+    def clamp_mic_level(self, db: float) -> float:
+        """Limit a microphone level to the configured range (feedback protection)."""
+        return round(max(self.options.mic_min_db, min(self.options.mic_max_db, db)), 1)
 
     def level_to_volume(self, db: float | None) -> float:
         low, high = self.options.min_db, self.options.max_db

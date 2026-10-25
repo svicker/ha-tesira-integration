@@ -9,10 +9,14 @@ from typing import Any
 
 from .const import (
     DEFAULT_MAX_DB,
+    DEFAULT_MIC_MAX_DB,
+    DEFAULT_MIC_MIN_DB,
     DEFAULT_MIN_DB,
     DEFAULT_SOURCES,
     DEFAULT_ZONES,
     OPT_MAX_DB,
+    OPT_MIC_MAX_DB,
+    OPT_MIC_MIN_DB,
     OPT_MIN_DB,
     OPT_SOURCES,
     OPT_ZONES,
@@ -46,6 +50,8 @@ class TesiraOptions:
     sources: dict[str, dict[int, str]]
     min_db: float
     max_db: float
+    mic_min_db: float
+    mic_max_db: float
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-compatible form for storing in ``entry.options``."""
@@ -66,6 +72,8 @@ class TesiraOptions:
             },
             OPT_MIN_DB: self.min_db,
             OPT_MAX_DB: self.max_db,
+            OPT_MIC_MIN_DB: self.mic_min_db,
+            OPT_MIC_MAX_DB: self.mic_max_db,
         }
 
 
@@ -114,4 +122,6 @@ def parse_options(
         sources=sources,
         min_db=float(raw.get(OPT_MIN_DB, DEFAULT_MIN_DB)),
         max_db=float(raw.get(OPT_MAX_DB, DEFAULT_MAX_DB)),
+        mic_min_db=float(raw.get(OPT_MIC_MIN_DB, DEFAULT_MIC_MIN_DB)),
+        mic_max_db=float(raw.get(OPT_MIC_MAX_DB, DEFAULT_MIC_MAX_DB)),
     )

@@ -2,7 +2,7 @@
 
 Custom Integration (Domain `tesira`) für eine **Biamp Tesira Forté AVB TI**. Sie steuert pro Zone Quellenwahl, Lautstärke und Stumm über das **Tesira Text Protocol (TTP)** per Telnet. Gebaut für das Schützenhaus (Schützenverein Icker e.V.), aber nicht darauf beschränkt: Zonen, Quellen und Grenzen sind in der Oberfläche einstellbar.
 
-> **Status:** Version 2.1.0. Alle Funktionen sind umgesetzt und mit 67 Tests gegen einen Fake-TTP-Server geprüft. **Gegen die echte Tesira wurde noch nichts getestet.** Was dadurch unbelegt ist, steht im Abschnitt [Unbelegte Annahmen](#unbelegte-annahmen). Änderungen siehe [CHANGELOG](CHANGELOG.md).
+> **Status:** Version 2.2.0. Alle Funktionen sind umgesetzt und mit 79 Tests gegen einen Fake-TTP-Server geprüft. **Gegen die echte Tesira wurde noch nichts getestet.** Was dadurch unbelegt ist, steht im Abschnitt [Unbelegte Annahmen](#unbelegte-annahmen). Änderungen siehe [CHANGELOG](CHANGELOG.md).
 
 ## Funktionen
 
@@ -74,6 +74,15 @@ Alle Entities gehören zu **einem** Gerät „Tesira“ (Hersteller Biamp, Model
 | `media_player.tesira_ela_toilette` | `SourceRouterToiletteFlur` | `LevelELAToilette` | ja | `MicGateELAToilette` | `DuckerELAToilette` |
 | `media_player.tesira_ela_flur` | `SourceRouterToiletteFlur` | `LevelELAFlur` | ja | `MicGateELAFlur` | `DuckerELAFlur` |
 
+### Mikrofonpegel
+
+Zu jedem Gate gibt es eine `number`-Entity `number.tesira_<zone>_mikrofon_pegel` (Name „Tesira <Zone> Mikrofon Pegel“, also acht Stück, nicht für `ela_saal`). Sie liest und setzt den **Level** desselben Blocks (`get|set level 1`) in dB, Schrittweite 1 dB, Modus Eingabefeld.
+
+- **Begrenzt auf −40 bis 0 dB** als Rückkopplungsschutz. Home Assistant lehnt Werte außerhalb ab, und die Integration sendet sie auch selbst dann nicht, wenn sie anderweitig ankämen. Die Grenzen sind unter Konfigurieren, Lautstärke-Grenzen einstellbar.
+- Steht der Pegel in der Tesira außerhalb des Bereichs, zeigt HA den echten Wert an. Er wird nicht verändert.
+- Pegel und Gate (Stumm) sind getrennt: Das Setzen des Pegels ändert das Gate nie, und das Schalten des Gates ändert den Pegel nie.
+- Änderungen an der Tesira selbst erscheinen sofort in HA. Ohne Verbindung oder bei einem Tag, den die Tesira ablehnt, ist die Entity `unavailable`.
+
 ### Mikrofon-Gate
 
 Für jede Zone mit Gate-Tag gibt es einen Schalter `switch.tesira_<zone>_mikrofon` (Name „<Zone> Mikrofon“, immer deutsch, damit die Entity-ID nicht von der Sprache abhängt). Das Gate ist ein Level-Block mit Stumm vor dem Sense-Eingang des Duckers.
@@ -101,7 +110,7 @@ Unter **Einstellungen → Geräte & Dienste → Biamp Tesira → Konfigurieren**
 
 - **Zonen:** Anzeigename, Router-Tag, Level-Tag, Gate-Tag und Ducker-Tag je Zone bearbeiten. Router leer lassen = Zone ohne Quellenwahl. Neue Zonen anlegen oder Zonen löschen geht in dieser Version nicht.
 - **Quellenliste** je Router, eine Zeile pro Quelle als `Index=Name`. Optional lassen sich die Eingangs-Labels des Routers vom Gerät lesen (nur `get`, es wird nichts geschrieben).
-- **Level-Grenzen** in dB
+- **Level-Grenzen** in dB (Lautstärke und Mikrofonpegel)
 - **Mikrofon-Gate** je Zone: Instance Tag eines Level-Blocks (Kanal 1), siehe oben. Der `switch` erscheint nur, wenn ein Tag eingetragen ist. Gate- und Ducker-Tags, die du änderst, werden beim Speichern **nur lesend** gegen die Tesira geprüft (`get mute 1` bzw. `get bypass`). Kennt die Tesira den Tag nicht, erscheint ein Fehler am Feld und nichts wird gespeichert. Ist die Tesira offline, wird nicht geprüft.
 - **Ducker** je Zone: Mit dem Tag erscheinen ein Bypass-`switch` und ein `number` für den Ducking-Pegel. Beide sind standardmäßig deaktiviert und werden erst abgefragt, wenn du sie in Home Assistant aktivierst.
 

@@ -8,7 +8,7 @@ import logging
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 
@@ -439,6 +439,8 @@ async def test_everything_is_read_before_anything_is_subscribed(
             assert f'"{router}" subscribe sourceSelection "{router}.sourceSelection"' in received
         for gate in {z.gate for z in options.zones.values() if z.gate}:
             assert received.count(f'"{gate}" get mute 1') == 1, gate
+            assert received.count(f'"{gate}" get level 1') == 1, gate
+            assert f'"{gate}" subscribe level 1 "{gate}.level.1"' in received
             assert f'"{gate}" subscribe mute 1 "{gate}.mute.1"' in received
 
     check(fake.received)
@@ -450,7 +452,7 @@ async def test_everything_is_read_before_anything_is_subscribed(
     await wait_for(lambda: hass.states.get(KLUB).state == "on" and fake.received)
     routers = {z.router for z in options.zones.values() if z.router}
     gates = {z.gate for z in options.zones.values() if z.gate}
-    expected = 2 * (len(routers) + 2 * len(options.zones) + len(gates))  # gets + subscribes
+    expected = 2 * (len(routers) + 2 * len(options.zones) + 2 * len(gates))  # gets + subscribes
     await wait_for(lambda: len(command_kinds(fake.received)) >= expected)
     check(fake.received)
 
@@ -504,3 +506,145 @@ async def test_router_without_value_has_no_source(
     assert attr(hass, KLUB, "source") is None
     assert hass.states.get(KLUB).state == "on"
     assert any("RouterDoesNotExist" in r.message for r in caplog.records)
+
+
+MIC_ZONES = list(GATE_TAGS)
+
+
+def mic_number(zone: str) -> str:
+    return f"number.tesira_{zone}_mikrofon_pegel"
+
+
+async def test_mic_level_number_for_every_gate_zone(hass: HomeAssistant, fake: FakeTesira) -> None:
+    entry = make_entry(fake)
+    await setup_entry(hass, entry)
+    registry = er.async_get(hass)
+    for zone in MIC_ZONES:
+        state = hass.states.get(mic_number(zone))
+        assert state is not None, zone
+        assert float(state.state) == -20.0
+        assert state.attributes["unit_of_measurement"] == "dB"
+        assert (state.attributes["min"], state.attributes["max"]) == (-40, 0)
+        assert state.attributes["step"] == 1
+        assert state.attributes["mode"] == "box"
+        reg = registry.async_get(mic_number(zone))
+        assert reg.unique_id == f"{entry.entry_id}_{zone}_mic_level"
+        assert reg.disabled_by is None
+    assert hass.states.get(mic_number("klubraum")).attributes["friendly_name"] == (
+        "Tesira Klubraum Mikrofon Pegel"
+    )
+    assert hass.states.get(mic_number("ela_aussen_sitzen")) is not None
+    assert hass.states.get("number.tesira_ela_saal_mikrofon_pegel") is None
+    assert len([s for s in hass.states.async_all("number") if "mikrofon_pegel" in s.entity_id]) == 8
+
+
+async def test_mic_level_set_writes_level_but_never_mute(
+    hass: HomeAssistant, fake: FakeTesira
+) -> None:
+    await setup_entry(hass, make_entry(fake))
+    gate = "switch.tesira_klubraum_mikrofon"
+    assert hass.states.get(gate).state == "off"
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": mic_number("klubraum"), "value": -15}, blocking=True
+    )
+    assert '"MicGateKlub" set level 1 -15.0' in fake.received
+    assert not [line for line in fake.received if "set mute" in line]
+    assert fake.values[("MicGateKlub", "mute", 1)] is True
+    assert hass.states.get(gate).state == "off"
+    assert float(hass.states.get(mic_number("klubraum")).state) == -15.0
+    # The gate switch still works on its own and leaves the level alone.
+    await hass.services.async_call("switch", "turn_on", {"entity_id": gate}, blocking=True)
+    assert fake.values[("MicGateKlub", "mute", 1)] is False
+    assert fake.values[("MicGateKlub", "level", 1)] == -15.0
+    assert float(hass.states.get(mic_number("klubraum")).state) == -15.0
+
+
+async def test_mic_level_change_on_device_is_taken_over(
+    hass: HomeAssistant, fake: FakeTesira
+) -> None:
+    await setup_entry(hass, make_entry(fake))
+    await fake.set_external("MicGateELATheke", "level", -12.0, 1)
+    await wait_for(lambda: float(hass.states.get(mic_number("ela_theke")).state) == -12.0)
+    # ... and the gate switch did not change.
+    assert hass.states.get("switch.tesira_ela_theke_mikrofon").state == "off"
+
+
+@pytest.mark.parametrize("value", [-41, -50, 1, 6])
+async def test_mic_level_outside_range_is_rejected(
+    hass: HomeAssistant, fake: FakeTesira, value: float
+) -> None:
+    await setup_entry(hass, make_entry(fake))
+    fake.received.clear()
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {"entity_id": mic_number("klubraum"), "value": value},
+            blocking=True,
+        )
+    assert not [line for line in fake.received if " set " in line]
+    assert fake.values[("MicGateKlub", "level", 1)] == -20.0
+
+
+async def test_mic_level_limits_are_clamped_in_coordinator(
+    hass: HomeAssistant, fake: FakeTesira
+) -> None:
+    coordinator = await setup_entry(hass, make_entry(fake))
+    assert coordinator.clamp_mic_level(-80) == -40.0
+    assert coordinator.clamp_mic_level(12) == 0.0
+    assert coordinator.clamp_mic_level(-17.26) == -17.3
+
+
+async def test_mic_level_boundaries_are_allowed(hass: HomeAssistant, fake: FakeTesira) -> None:
+    await setup_entry(hass, make_entry(fake))
+    for value in (-40, 0):
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {"entity_id": mic_number("saal"), "value": value},
+            blocking=True,
+        )
+        assert fake.values[("MicGateSaal", "level", 1)] == float(value)
+
+
+async def test_device_level_outside_range_is_shown_not_rewritten(
+    hass: HomeAssistant, fake: FakeTesira
+) -> None:
+    fake.values[("MicGateSaal", "level", 1)] = 6.0  # set in the Tesira software
+    await setup_entry(hass, make_entry(fake))
+    assert float(hass.states.get(mic_number("saal")).state) == 6.0
+    assert not [line for line in fake.received if " set " in line]
+
+
+async def test_mic_level_unavailable_when_offline_or_tag_rejected(
+    hass: HomeAssistant, fake: FakeTesira
+) -> None:
+    options = default_options().to_dict()
+    options["zones"]["klubraum"]["gate"] = "MicGateGibtEsNicht"
+    await setup_entry(hass, make_entry(fake, options))
+    assert hass.states.get(mic_number("klubraum")).state == "unavailable"
+    assert float(hass.states.get(mic_number("saal")).state) == -20.0
+    await fake.stop()
+    await wait_for(lambda: hass.states.get(mic_number("saal")).state == "unavailable")
+
+
+async def test_mic_level_removed_when_gate_tag_is_cleared(
+    hass: HomeAssistant, fake: FakeTesira
+) -> None:
+    entry = make_entry(fake)
+    await setup_entry(hass, entry)
+    assert hass.states.get(mic_number("klubraum")) is not None
+    await hass.config_entries.async_unload(entry.entry_id)
+    options = default_options().to_dict()
+    options["zones"]["klubraum"]["gate"] = None
+    hass.config_entries.async_update_entry(entry, options=options)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await wait_for(lambda: entry.runtime_data.connected)
+    await hass.async_block_till_done()
+    assert hass.states.get(mic_number("klubraum")) is None
+    assert (
+        er.async_get(hass).async_get_entity_id(
+            "number", "tesira", f"{entry.entry_id}_klubraum_mic_level"
+        )
+        is None
+    )

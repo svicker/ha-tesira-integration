@@ -23,9 +23,15 @@ OPT_ZONES = "zones"
 OPT_SOURCES = "sources"
 OPT_MIN_DB = "min_db"
 OPT_MAX_DB = "max_db"
+OPT_MIC_MIN_DB = "mic_min_db"
+OPT_MIC_MAX_DB = "mic_max_db"
 
 DEFAULT_MIN_DB = -100.0
 DEFAULT_MAX_DB = 12.0
+
+# Allowed range for the microphone level of a gate (feedback protection).
+DEFAULT_MIC_MIN_DB = -40.0
+DEFAULT_MIC_MAX_DB = 0.0
 
 # TTP attributes
 ATTR_LEVEL = "level"

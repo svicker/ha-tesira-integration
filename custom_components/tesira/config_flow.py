@@ -39,6 +39,8 @@ from .const import (
     DOMAIN,
     LEVEL_INDEX,
     OPT_MAX_DB,
+    OPT_MIC_MAX_DB,
+    OPT_MIC_MIN_DB,
     OPT_MIN_DB,
     OPT_SOURCES,
     OPT_ZONES,
@@ -333,26 +335,26 @@ class TesiraOptionsFlow(OptionsFlow):
 
     async def async_step_levels(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
+        keys = (OPT_MIN_DB, OPT_MAX_DB, OPT_MIC_MIN_DB, OPT_MIC_MAX_DB)
         if user_input is not None:
-            low, high = float(user_input[OPT_MIN_DB]), float(user_input[OPT_MAX_DB])
-            if low >= high:
+            values = {key: float(user_input[key]) for key in keys}
+            if values[OPT_MIN_DB] >= values[OPT_MAX_DB]:
                 errors["base"] = "invalid_range"
+            elif values[OPT_MIC_MIN_DB] >= values[OPT_MIC_MAX_DB]:
+                errors["base"] = "invalid_mic_range"
             else:
-                self._options[OPT_MIN_DB] = low
-                self._options[OPT_MAX_DB] = high
+                self._options.update(values)
                 return self.async_create_entry(data=self._options)
         selector = NumberSelector(
             NumberSelectorConfig(
                 min=-200, max=50, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="dB"
             )
         )
-        schema = vol.Schema(
-            {vol.Required(OPT_MIN_DB): selector, vol.Required(OPT_MAX_DB): selector}
-        )
+        schema = vol.Schema({vol.Required(key): selector for key in keys})
         return self.async_show_form(
             step_id="levels",
             data_schema=self.add_suggested_values_to_schema(
-                schema, user_input or {k: self._options[k] for k in (OPT_MIN_DB, OPT_MAX_DB)}
+                schema, user_input or {key: self._options[key] for key in keys}
             ),
             errors=errors,
         )

@@ -79,10 +79,12 @@
       },
       "levels": {
         "title": "Lautstärke-Grenzen",
-        "description": "Der Lautstärke-Regler (0 bis 1) wird linear auf diesen dB-Bereich abgebildet.",
+        "description": "Der Lautstärke-Regler (0 bis 1) wird linear auf diesen dB-Bereich abgebildet. Die Grenzen für den Mikrofonpegel verhindern, dass die Mikrofon-Pegel höher gestellt werden als erlaubt (Rückkopplungsschutz). Werte außerhalb werden nie gesendet.",
         "data": {
           "min_db": "Minimum (dB)",
-          "max_db": "Maximum (dB)"
+          "max_db": "Maximum (dB)",
+          "mic_min_db": "Mikrofonpegel Minimum (dB)",
+          "mic_max_db": "Mikrofonpegel Maximum (dB)"
         }
       }
     },
@@ -92,7 +94,8 @@
       "invalid_sources": "Pro Zeile ein `Index=Name`, Indizes und Namen eindeutig.",
       "prefill_failed": "Das Gerät lieferte keine Eingangs-Labels. Liste von Hand eintragen.",
       "invalid_range": "Das Minimum muss kleiner als das Maximum sein.",
-      "unknown_tag": "Auf der Tesira gibt es keinen Block mit diesem Tag."
+      "unknown_tag": "Auf der Tesira gibt es keinen Block mit diesem Tag.",
+      "invalid_mic_range": "Das Mikrofon-Minimum muss kleiner als das Maximum sein."
     },
     "abort": {
       "no_routers": "Keine Zone hat einen Quellen-Router."

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0
+
+### Neu
+- **Mikrofonpegel je Zone:** Für jede Zone mit Gate gibt es eine `number`-Entity `number.tesira_<zone>_mikrofon_pegel` („Tesira <Zone> Mikrofon Pegel“, acht Stück, nicht für `ela_saal`). Sie liest und setzt den Level des Gate-Blocks (`get|set level 1`) in dB, Schrittweite 1 dB.
+- Der Bereich ist als Rückkopplungsschutz auf **−40 bis 0 dB** begrenzt. Werte außerhalb werden von Home Assistant abgelehnt und von der Integration nie gesendet. Ein Wert, den die Tesira selbst darüber hält, wird nur angezeigt und nicht verändert.
+- Neue Optionen „Mikrofonpegel Minimum/Maximum (dB)“ im Schritt Lautstärke-Grenzen (Standard −40 und 0).
+- Pegel und Gate sind unabhängig: Der Pegel wird nur gelesen, abonniert und auf Wunsch gesetzt, das Mute des Gates bleibt unberührt, und umgekehrt.
+- Änderungen an der Tesira erscheinen sofort per Subscription. `unavailable` ohne Verbindung oder bei einem abgelehnten Tag. Wird das Gate-Tag geleert, verschwindet auch die Pegel-Entity.
+
+### Intern
+- Pro Gate werden beim Verbinden zusätzlich `get level 1` und `subscribe level 1` ausgeführt (zuerst alle Werte lesen, danach abonnieren). 79 Tests.
+
 ## 2.1.0
 
 ### Neu

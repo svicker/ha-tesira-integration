@@ -294,6 +294,9 @@ async def test_options_flow_offline_skips_tag_check(hass: HomeAssistant, fake: F
     assert done["type"] is FlowResultType.CREATE_ENTRY
 
 
+LIMITS = {"min_db": -60, "max_db": 0, "mic_min_db": -30, "mic_max_db": -5}
+
+
 async def test_options_flow_level_limits(hass: HomeAssistant, fake: FakeTesira) -> None:
     entry = make_entry(fake)
     await setup_entry(hass, entry)
@@ -302,18 +305,22 @@ async def test_options_flow_level_limits(hass: HomeAssistant, fake: FakeTesira) 
         result["flow_id"], {"next_step_id": "levels"}
     )
     bad = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"min_db": 0, "max_db": -10}
+        result["flow_id"], {**LIMITS, "min_db": 0, "max_db": -10}
     )
     assert bad["errors"] == {"base": "invalid_range"}
-    done = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"min_db": -60, "max_db": 0}
+    bad_mic = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**LIMITS, "mic_min_db": -5, "mic_max_db": -30}
     )
+    assert bad_mic["errors"] == {"base": "invalid_mic_range"}
+    done = await hass.config_entries.options.async_configure(result["flow_id"], LIMITS)
     assert done["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     await wait_for(lambda: entry.runtime_data.connected)
     await hass.async_block_till_done()
     # -32.8 dB in a -60..0 range:
     assert hass.states.get(KLUB).attributes["volume_level"] == pytest.approx(27.2 / 60)
+    mic = hass.states.get("number.tesira_klubraum_mikrofon_pegel")
+    assert (mic.attributes["min"], mic.attributes["max"]) == (-30, -5)
 
 
 async def test_diagnostics(hass: HomeAssistant, fake: FakeTesira) -> None:
