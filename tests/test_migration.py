@@ -32,7 +32,7 @@ async def test_legacy_entry_migrates_and_keeps_entities(
     await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.LOADED
-    assert entry.version == 3
+    assert entry.version == 4
     assert entry.unique_id == "127.0.0.1"
     assert set(entry.options["zones"]) >= {"klubraum", "ela_saal", "ela_flur"}
     assert entry.options["sources"]["SourceRouterKlubRaum"]["1"] == "Apple TV"
@@ -77,7 +77,7 @@ async def test_v2_entry_migrates_to_v3_gates_and_ducker_name(
     await hass.async_block_till_done()
 
     zones = entry.options["zones"]
-    assert entry.version == 3
+    assert entry.version == 4
     assert zones["klubraum"]["gate"] == "MicGateKlub"
     assert zones["ela_aussen_sitzen"]["gate"] == "MicGateELAAussenSitz"
     assert zones["ela_aussen_sitzen"]["ducker"] == "DuckerELAAussenSitz"
@@ -99,6 +99,31 @@ async def test_legacy_v1_entry_gets_gates_too(hass: HomeAssistant, fake: FakeTes
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await wait_for(lambda: entry.runtime_data.connected)
-    assert entry.version == 3
+    assert entry.version == 4
     assert entry.options["zones"]["klubraum"]["gate"] == "MicGateKlub"
     assert entry.options["zones"]["ela_aussen_sitzen"]["ducker"] == "DuckerELAAussenSitz"
+
+
+async def test_v3_entry_raises_old_mic_max_default_only(
+    hass: HomeAssistant, fake: FakeTesira
+) -> None:
+    old_default = {**default_options().to_dict(), "mic_min_db": -40.0, "mic_max_db": 0.0}
+    entry = make_entry(fake, old_default, version=3)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await wait_for(lambda: entry.runtime_data.connected)
+    assert entry.version == 4
+    assert entry.options["mic_max_db"] == 12.0
+    assert entry.options["mic_min_db"] == -40.0
+    state = hass.states.get("number.tesira_klubraum_mikrofon_pegel")
+    assert (state.attributes["min"], state.attributes["max"]) == (-40, 12)
+
+
+async def test_v3_entry_keeps_user_chosen_mic_max(hass: HomeAssistant, fake: FakeTesira) -> None:
+    chosen = {**default_options().to_dict(), "mic_max_db": -6.0}
+    entry = make_entry(fake, chosen, version=3)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await wait_for(lambda: entry.runtime_data.connected)
+    assert entry.options["mic_max_db"] == -6.0
+    assert hass.states.get("number.tesira_klubraum_mikrofon_pegel").attributes["max"] == -6

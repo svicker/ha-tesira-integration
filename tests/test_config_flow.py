@@ -36,7 +36,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, fake: FakeTesira) ->
     assert result["data"]["host"] == "127.0.0.1"
     entry = result["result"]
     assert entry.unique_id == "127.0.0.1"
-    assert entry.version == 3
+    assert entry.version == 4
     await wait_for(lambda: hass.states.get(KLUB) and hass.states.get(KLUB).state == "on")
 
 

@@ -67,7 +67,7 @@ async def fake() -> AsyncIterator[FakeTesira]:
 def make_entry(
     fake: FakeTesira, options: dict[str, Any] | None = None, **kwargs: Any
 ) -> MockConfigEntry:
-    kwargs.setdefault("version", 3)
+    kwargs.setdefault("version", 4)
     kwargs.setdefault("unique_id", "127.0.0.1")
     return MockConfigEntry(
         domain=DOMAIN,

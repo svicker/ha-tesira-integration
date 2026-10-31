@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.1
+
+### Geändert
+- Der Mikrofonpegel (`number.tesira_<zone>_mikrofon_pegel`) ist jetzt bis **+12 dB** einstellbar (vorher 0 dB). Minimum bleibt −40 dB, Schritt 1 dB. Der Standard der Option „Mikrofonpegel Maximum (dB)“ ist +12.
+- Werte über +12 dB und unter −40 dB lehnt Home Assistant ab, die Integration sendet sie nie.
+- Config-Entry-Version 4: Ein gespeichertes Maximum von genau 0 dB (der alte Standard) wird auf +12 dB angehoben. Ein anderer Wert, den du selbst gewählt hast, bleibt.
+- Damit +12 dB gelten, muss der Level-Block in der Tesira bis +12 dB zulassen. Lehnt die Tesira den Wert ab, meldet HA einen Fehler und der Pegel bleibt unverändert.
+
+### Intern
+- Fake-Server kann einen Höchstwert je Wert erzwingen. 83 Tests.
+
 ## 2.2.0
 
 ### Neu

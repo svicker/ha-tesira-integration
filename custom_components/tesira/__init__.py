@@ -10,7 +10,15 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant
 
-from .const import CONFIG_VERSION, DEFAULT_ZONES, OLD_DUCKER_AUSSEN_SITZEN, OPT_ZONES
+from .const import (
+    CONFIG_VERSION,
+    DEFAULT_MIC_MAX_DB,
+    DEFAULT_ZONES,
+    OLD_DEFAULT_MIC_MAX_DB,
+    OLD_DUCKER_AUSSEN_SITZEN,
+    OPT_MIC_MAX_DB,
+    OPT_ZONES,
+)
 from .coordinator import TesiraCoordinator
 from .options import default_options, parse_options
 
@@ -50,7 +58,7 @@ async def _async_reload(hass: HomeAssistant, entry: TesiraConfigEntry) -> None:
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate entries step by step: 1 -> 2 -> 3."""
+    """Migrate entries step by step: 1 -> 2 -> 3 -> 4."""
     if entry.version > CONFIG_VERSION:
         return False
     if entry.version == 1:
@@ -68,7 +76,23 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry, options=_migrate_options_v3(entry.options), version=3
         )
         _LOGGER.info("Migrated Tesira config entry to version 3")
+    if entry.version == 3:
+        hass.config_entries.async_update_entry(
+            entry, options=_migrate_options_v4(entry.options), version=4
+        )
+        _LOGGER.info("Migrated Tesira config entry to version 4")
     return True
+
+
+def _migrate_options_v4(stored: Mapping[str, Any]) -> dict[str, Any]:
+    """Raise the microphone level maximum from the old default (0 dB) to +12 dB.
+
+    Only the old default is replaced; any other value the user chose stays.
+    """
+    options = dict(stored)
+    if options.get(OPT_MIC_MAX_DB) == OLD_DEFAULT_MIC_MAX_DB:
+        options[OPT_MIC_MAX_DB] = DEFAULT_MIC_MAX_DB
+    return options
 
 
 def _migrate_options_v3(stored: Mapping[str, Any]) -> dict[str, Any]:

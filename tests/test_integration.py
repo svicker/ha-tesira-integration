@@ -524,7 +524,7 @@ async def test_mic_level_number_for_every_gate_zone(hass: HomeAssistant, fake: F
         assert state is not None, zone
         assert float(state.state) == -20.0
         assert state.attributes["unit_of_measurement"] == "dB"
-        assert (state.attributes["min"], state.attributes["max"]) == (-40, 0)
+        assert (state.attributes["min"], state.attributes["max"]) == (-40, 12)
         assert state.attributes["step"] == 1
         assert state.attributes["mode"] == "box"
         reg = registry.async_get(mic_number(zone))
@@ -569,7 +569,7 @@ async def test_mic_level_change_on_device_is_taken_over(
     assert hass.states.get("switch.tesira_ela_theke_mikrofon").state == "off"
 
 
-@pytest.mark.parametrize("value", [-41, -50, 1, 6])
+@pytest.mark.parametrize("value", [-41, -50, 13, 20])
 async def test_mic_level_outside_range_is_rejected(
     hass: HomeAssistant, fake: FakeTesira, value: float
 ) -> None:
@@ -591,13 +591,13 @@ async def test_mic_level_limits_are_clamped_in_coordinator(
 ) -> None:
     coordinator = await setup_entry(hass, make_entry(fake))
     assert coordinator.clamp_mic_level(-80) == -40.0
-    assert coordinator.clamp_mic_level(12) == 0.0
+    assert coordinator.clamp_mic_level(20) == 12.0
     assert coordinator.clamp_mic_level(-17.26) == -17.3
 
 
 async def test_mic_level_boundaries_are_allowed(hass: HomeAssistant, fake: FakeTesira) -> None:
     await setup_entry(hass, make_entry(fake))
-    for value in (-40, 0):
+    for value in (-40, 0, 12):
         await hass.services.async_call(
             "number",
             "set_value",
@@ -610,9 +610,9 @@ async def test_mic_level_boundaries_are_allowed(hass: HomeAssistant, fake: FakeT
 async def test_device_level_outside_range_is_shown_not_rewritten(
     hass: HomeAssistant, fake: FakeTesira
 ) -> None:
-    fake.values[("MicGateSaal", "level", 1)] = 6.0  # set in the Tesira software
+    fake.values[("MicGateSaal", "level", 1)] = -55.0  # set in the Tesira software
     await setup_entry(hass, make_entry(fake))
-    assert float(hass.states.get(mic_number("saal")).state) == 6.0
+    assert float(hass.states.get(mic_number("saal")).state) == -55.0
     assert not [line for line in fake.received if " set " in line]
 
 
@@ -648,3 +648,33 @@ async def test_mic_level_removed_when_gate_tag_is_cleared(
         )
         is None
     )
+
+
+async def test_mic_level_plus_12_is_written(hass: HomeAssistant, fake: FakeTesira) -> None:
+    await setup_entry(hass, make_entry(fake))
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": mic_number("saal"), "value": 12}, blocking=True
+    )
+    assert '"MicGateSaal" set level 1 12.0' in fake.received
+    assert fake.values[("MicGateSaal", "level", 1)] == 12.0
+    assert float(hass.states.get(mic_number("saal")).state) == 12.0
+    assert not [line for line in fake.received if "set mute" in line]
+
+
+async def test_device_refusing_a_level_leaves_the_state_alone(
+    hass: HomeAssistant, fake: FakeTesira
+) -> None:
+    # The level block in the Tesira project is capped below +12 dB.
+    fake.max_values[("MicGateSaal", "level", 1)] = 0.0
+    await setup_entry(hass, make_entry(fake))
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "number", "set_value", {"entity_id": mic_number("saal"), "value": 12}, blocking=True
+        )
+    assert float(hass.states.get(mic_number("saal")).state) == -20.0
+    assert fake.values[("MicGateSaal", "level", 1)] == -20.0
+    # A value the block accepts still works afterwards.
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": mic_number("saal"), "value": -3}, blocking=True
+    )
+    assert fake.values[("MicGateSaal", "level", 1)] == -3.0

@@ -2,7 +2,7 @@
 
 Custom Integration (Domain `tesira`) für eine **Biamp Tesira Forté AVB TI**. Sie steuert pro Zone Quellenwahl, Lautstärke und Stumm über das **Tesira Text Protocol (TTP)** per Telnet. Gebaut für das Schützenhaus (Schützenverein Icker e.V.), aber nicht darauf beschränkt: Zonen, Quellen und Grenzen sind in der Oberfläche einstellbar.
 
-> **Status:** Version 2.2.0. Alle Funktionen sind umgesetzt und mit 79 Tests gegen einen Fake-TTP-Server geprüft. **Gegen die echte Tesira wurde noch nichts getestet.** Was dadurch unbelegt ist, steht im Abschnitt [Unbelegte Annahmen](#unbelegte-annahmen). Änderungen siehe [CHANGELOG](CHANGELOG.md).
+> **Status:** Version 2.2.1. Alle Funktionen sind umgesetzt und mit 83 Tests gegen einen Fake-TTP-Server geprüft. **Gegen die echte Tesira wurde noch nichts getestet.** Was dadurch unbelegt ist, steht im Abschnitt [Unbelegte Annahmen](#unbelegte-annahmen). Änderungen siehe [CHANGELOG](CHANGELOG.md).
 
 ## Funktionen
 
@@ -78,7 +78,7 @@ Alle Entities gehören zu **einem** Gerät „Tesira“ (Hersteller Biamp, Model
 
 Zu jedem Gate gibt es eine `number`-Entity `number.tesira_<zone>_mikrofon_pegel` (Name „Tesira <Zone> Mikrofon Pegel“, also acht Stück, nicht für `ela_saal`). Sie liest und setzt den **Level** desselben Blocks (`get|set level 1`) in dB, Schrittweite 1 dB, Modus Eingabefeld.
 
-- **Begrenzt auf −40 bis 0 dB** als Rückkopplungsschutz. Home Assistant lehnt Werte außerhalb ab, und die Integration sendet sie auch selbst dann nicht, wenn sie anderweitig ankämen. Die Grenzen sind unter Konfigurieren, Lautstärke-Grenzen einstellbar.
+- **Begrenzt auf −40 bis +12 dB** als Rückkopplungsschutz. Home Assistant lehnt Werte außerhalb ab, und die Integration sendet sie auch selbst dann nicht, wenn sie anderweitig ankämen. Damit +12 dB gelten, muss der Level-Block in der Tesira bis +12 dB zulassen (Max-Gain im Projekt). Sonst lehnt die Tesira den Wert ab, HA meldet einen Fehler und der Pegel bleibt unverändert. Die Grenzen sind unter Konfigurieren, Lautstärke-Grenzen einstellbar.
 - Steht der Pegel in der Tesira außerhalb des Bereichs, zeigt HA den echten Wert an. Er wird nicht verändert.
 - Pegel und Gate (Stumm) sind getrennt: Das Setzen des Pegels ändert das Gate nie, und das Schalten des Gates ändert den Pegel nie.
 - Änderungen an der Tesira selbst erscheinen sofort in HA. Ohne Verbindung oder bei einem Tag, den die Tesira ablehnt, ist die Entity `unavailable`.

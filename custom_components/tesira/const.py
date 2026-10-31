@@ -9,7 +9,7 @@ DEFAULT_NAME = "Tesira"
 MANUFACTURER = "Biamp"
 MODEL = "Tesira Forté AVB TI"
 
-CONFIG_VERSION = 3
+CONFIG_VERSION = 4
 
 # Throttle for volume writes: the last value within this window wins.
 LEVEL_THROTTLE = 0.05
@@ -31,7 +31,9 @@ DEFAULT_MAX_DB = 12.0
 
 # Allowed range for the microphone level of a gate (feedback protection).
 DEFAULT_MIC_MIN_DB = -40.0
-DEFAULT_MIC_MAX_DB = 0.0
+DEFAULT_MIC_MAX_DB = 12.0
+# Default until 2.2.0; saved values equal to it are migrated to the new default.
+OLD_DEFAULT_MIC_MAX_DB = 0.0
 
 # TTP attributes
 ATTR_LEVEL = "level"

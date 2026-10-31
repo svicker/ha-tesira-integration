@@ -46,6 +46,8 @@ class FakeTesira:
         # Values that change right before a subscribe is handled, i.e. after
         # the client has already read them with get.
         self.change_before_subscribe: dict[Key, Any] = {}
+        # Max accepted value per key, like the max gain of a level block.
+        self.max_values: dict[Key, float] = {}
         # Sprinkle control characters into echo lines and pushes.
         self.control_chars = False
         self.reject_login = False
@@ -188,6 +190,10 @@ class FakeTesira:
                 writer.write(b"-ERR INVALID_PARAMETER\r\n")
             else:
                 old = self.values[key]
+                if key in self.max_values and float(rest) > self.max_values[key]:
+                    writer.write(b"-ERR INVALID_PARAMETER: out of range\r\n")
+                    await writer.drain()
+                    return
                 if isinstance(old, bool):
                     self.values[key] = rest.lower() == "true"
                 elif isinstance(old, int):
