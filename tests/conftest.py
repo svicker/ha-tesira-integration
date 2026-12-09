@@ -59,6 +59,9 @@ async def fake() -> AsyncIterator[FakeTesira]:
         if ducker:
             server.add(ducker, "bypass", False)
             server.add(ducker, "duckingLevel", -20.0)
+    for eq in ("EQMic1", "EQMic2"):
+        for band, gain in enumerate((-6.0, 1.0, 2.0, 3.0, 0.0), start=1):
+            server.add(eq, "gain", gain, band)
     await server.start()
     yield server
     await server.stop()

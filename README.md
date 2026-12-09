@@ -2,7 +2,7 @@
 
 Custom Integration (Domain `tesira`) für eine **Biamp Tesira Forté AVB TI**. Sie steuert pro Zone Quellenwahl, Lautstärke und Stumm über das **Tesira Text Protocol (TTP)** per Telnet. Gebaut für das Schützenhaus (Schützenverein Icker e.V.), aber nicht darauf beschränkt: Zonen, Quellen und Grenzen sind in der Oberfläche einstellbar.
 
-> **Status:** Version 2.2.1. Alle Funktionen sind umgesetzt und mit 83 Tests gegen einen Fake-TTP-Server geprüft. **Gegen die echte Tesira wurde noch nichts getestet.** Was dadurch unbelegt ist, steht im Abschnitt [Unbelegte Annahmen](#unbelegte-annahmen). Änderungen siehe [CHANGELOG](CHANGELOG.md).
+> **Status:** Version 2.3.0. Alle Funktionen sind umgesetzt und mit 107 Tests gegen einen Fake-TTP-Server geprüft. **Gegen die echte Tesira wurde noch nichts getestet.** Was dadurch unbelegt ist, steht im Abschnitt [Unbelegte Annahmen](#unbelegte-annahmen). Änderungen siehe [CHANGELOG](CHANGELOG.md).
 
 ## Funktionen
 
@@ -82,6 +82,20 @@ Zu jedem Gate gibt es eine `number`-Entity `number.tesira_<zone>_mikrofon_pegel`
 - Steht der Pegel in der Tesira außerhalb des Bereichs, zeigt HA den echten Wert an. Er wird nicht verändert.
 - Pegel und Gate (Stumm) sind getrennt: Das Setzen des Pegels ändert das Gate nie, und das Schalten des Gates ändert den Pegel nie.
 - Änderungen an der Tesira selbst erscheinen sofort in HA. Ohne Verbindung oder bei einem Tag, den die Tesira ablehnt, ist die Entity `unavailable`.
+
+### Mikrofon-Klang (EQ)
+
+Je Mikrofon-Gruppe mit gesetztem EQ-Tag gibt es drei `number`-Entities für die Verstärkung eines Parametric-EQ-Bausteins:
+
+| Gruppe | EQ-Tag (Standard) | Entities |
+|---|---|---|
+| `mikrofon_1` | `EQMic1` | `number.tesira_mikrofon_1_tiefen`, `..._praesenz`, `..._hoehen` |
+| `mikrofon_2` | `EQMic2` | `number.tesira_mikrofon_2_tiefen`, `..._praesenz`, `..._hoehen` |
+| `aussen` | leer | keine, bis ein Tag eingetragen ist |
+
+- Gelesen und gesetzt wird nur `gain` des Bands (`get|set gain <Band>`). Standardbänder: Tiefen 2, Präsenz 3, Höhen 4 (änderbar). Frequenz, Bandbreite, Filter und Bypass sowie Band 1 und 5 stellst du einmalig in Tesira Designer ein, HA fasst sie nie an.
+- Bereich −10 bis +10 dB, Schritt 1 dB, einstellbar unter Konfigurieren, Mikrofon-Klang (EQ), aber nie über ±12 dB.
+- Die EQ-Bausteine gehören zu keiner Zone und sind unabhängig von Pegel, Gate und Ducker.
 
 ### Mikrofon-Gate
 

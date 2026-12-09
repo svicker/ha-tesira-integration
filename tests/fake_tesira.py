@@ -12,7 +12,7 @@ _CMD_RE = re.compile(
     r'^"(?P<tag>[^"]+)"\s+(?P<verb>get|set|subscribe|unsubscribe)\s+(?P<attr>\w+)'
     r"(?P<rest>.*)$"
 )
-_INDEX_ATTRS = {"level", "mute", "inputLabel"}
+_INDEX_ATTRS = {"level", "mute", "inputLabel", "gain"}
 
 Key = tuple[str, str, int | None]
 

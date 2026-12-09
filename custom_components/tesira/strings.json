@@ -43,7 +43,8 @@
         "menu_options": {
           "zones": "Zones",
           "sources": "Source lists",
-          "levels": "Volume limits"
+          "levels": "Volume limits",
+          "eq": "Microphone sound (EQ)"
         }
       },
       "zones": {
@@ -86,6 +87,20 @@
           "mic_min_db": "Microphone level minimum (dB)",
           "mic_max_db": "Microphone level maximum (dB)"
         }
+      },
+      "eq": {
+        "title": "Microphone sound (EQ)",
+        "description": "Instance tag of the parametric EQ block per microphone group. Leave a tag empty and that group has no entities. Home Assistant only changes the gain of three bands (bass, presence, treble); frequency, bandwidth and filter stay as set in Tesira Designer. Band numbers count from 1. Changed tags are checked read-only against the device.",
+        "data": {
+          "tag_mikrofon_1": "EQ tag Microphone 1",
+          "tag_mikrofon_2": "EQ tag Microphone 2",
+          "tag_aussen": "EQ tag Outdoor (optional)",
+          "band_tiefen": "Band for bass",
+          "band_praesenz": "Band for presence",
+          "band_hoehen": "Band for treble",
+          "eq_min_db": "Gain minimum (dB)",
+          "eq_max_db": "Gain maximum (dB)"
+        }
       }
     },
     "error": {
@@ -95,7 +110,9 @@
       "prefill_failed": "The device did not return input labels. Enter the list by hand.",
       "invalid_range": "The minimum must be lower than the maximum.",
       "unknown_tag": "The Tesira has no block with this tag.",
-      "invalid_mic_range": "The microphone minimum must be lower than the maximum."
+      "invalid_mic_range": "The microphone minimum must be lower than the maximum.",
+      "invalid_bands": "Each of the three roles needs its own band.",
+      "invalid_eq_range": "The gain minimum must be lower than the maximum."
     },
     "abort": {
       "no_routers": "No zone has a source router."

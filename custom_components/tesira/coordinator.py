@@ -21,6 +21,7 @@ from .client import (
 from .const import (
     ATTR_BYPASS,
     ATTR_DUCKING_LEVEL,
+    ATTR_GAIN,
     ATTR_LEVEL,
     ATTR_MUTE,
     ATTR_SOURCE_SELECTION,
@@ -38,7 +39,7 @@ _LOGGER = logging.getLogger(__name__)
 type Key = tuple[str, str, int | None]
 
 _BOOL_ATTRS = {ATTR_MUTE, ATTR_BYPASS}
-_FLOAT_ATTRS = {ATTR_LEVEL, ATTR_DUCKING_LEVEL}
+_FLOAT_ATTRS = {ATTR_LEVEL, ATTR_DUCKING_LEVEL, ATTR_GAIN}
 
 
 def key_label(key: Key) -> str:
@@ -105,6 +106,11 @@ class TesiraCoordinator:
                 self._watch(self.gate_key(zone))
                 self._watch(self.mic_level_key(zone))
 
+        for group, tag in options.eq_tags.items():
+            if tag:
+                for role in options.eq_bands:
+                    self._watch(self.eq_key(group, role))
+
         self.client.set_callbacks(
             on_push=self._on_push,
             on_connect=self._async_sync_all,
@@ -138,6 +144,10 @@ class TesiraCoordinator:
         """Level of the gate block (independent of its mute)."""
         assert zone.gate is not None
         return (zone.gate, ATTR_LEVEL, LEVEL_INDEX)
+
+    def eq_key(self, group: str, role: str) -> Key:
+        """Gain of one EQ band (band number counts from 1, like in Tesira Designer)."""
+        return (self.options.eq_tags[group], ATTR_GAIN, self.options.eq_bands[role])
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -329,6 +339,10 @@ class TesiraCoordinator:
     def clamp_mic_level(self, db: float) -> float:
         """Limit a microphone level to the configured range (feedback protection)."""
         return round(max(self.options.mic_min_db, min(self.options.mic_max_db, db)), 1)
+
+    def clamp_eq_gain(self, db: float) -> float:
+        """Limit an EQ gain to the configured range (and the block's hard limit)."""
+        return max(self.options.eq_min_db, min(self.options.eq_max_db, float(round(db))))
 
     def level_to_volume(self, db: float | None) -> float:
         low, high = self.options.min_db, self.options.max_db

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.0
+
+### Neu
+- **Mikrofon-Klang (EQ):** Je Mikrofon-Gruppe mit gesetztem EQ-Tag gibt es drei `number`-Entities für die Verstärkung (Gain) eines Parametric-EQ-Bausteins: `number.tesira_<gruppe>_tiefen`, `..._praesenz`, `..._hoehen` („Tesira Mikrofon 1 Präsenz“ usw.). Gruppen und Standard-Tags: `mikrofon_1` = `EQMic1`, `mikrofon_2` = `EQMic2`, `aussen` = leer (keine Entities, keine Logzeilen). Das sind sechs Entities, standardmäßig aktiviert.
+- Gelesen und gesetzt wird nur `gain` mit Bandnummer (`get|set gain <Band>`, z. B. `"EQMic1" set gain 3 2.0`). Frequenz, Bandbreite, Filter und Bypass sowie Band 1 und 5 werden nie angefasst. Mic-Pegel, Gate und Ducker bleiben unabhängig.
+- Bereich −10 bis +10 dB, Schritt 1 dB, Modus Eingabefeld. Werte außerhalb lehnt Home Assistant ab, die Integration sendet sie nie. Die Grenzen sind einstellbar, aber nie über ±12 dB (Grenze des EQ-Bausteins). Steht ein Wert in der Tesira außerhalb, zeigt HA ihn an und ändert ihn nicht.
+- Änderungen an der Tesira erscheinen sofort per Subscription, nach einem Reconnect wird neu gelesen. `unavailable` ohne Verbindung oder bei einem abgelehnten Tag. Wird ein Tag geleert, verschwinden die Entities samt Registry-Eintrag.
+- Neuer Options-Flow-Punkt **Mikrofon-Klang (EQ)**: EQ-Tag je Gruppe, Bandnummer je Rolle (Standard 2, 3, 4; jede Rolle ein eigenes Band) und Gain-Minimum/Maximum. Geänderte Tags werden nur lesend geprüft (`get gain`), ein unbekannter Tag wird am Feld gemeldet.
+
+### Intern
+- Neue Optionen `eq`, `eq_bands`, `eq_min_db`, `eq_max_db` mit Standardwerten. Bestehende Entries brauchen keine Migration (Config-Entry-Version bleibt 4), fehlende Optionen werden mit den Standardwerten gefüllt. 107 Tests.
+
 ## 2.2.1
 
 ### Geändert

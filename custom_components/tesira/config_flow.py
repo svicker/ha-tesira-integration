@@ -32,12 +32,22 @@ from homeassistant.helpers.selector import (
 from .client import TesiraAuthError, TesiraClient, TesiraConnectionError
 from .const import (
     ATTR_BYPASS,
+    ATTR_GAIN,
     ATTR_MUTE,
     CONFIG_VERSION,
+    DEFAULT_EQ_GROUPS,
     DEFAULT_NAME,
     DEFAULT_PORT,
     DOMAIN,
+    EQ_BAND_COUNT,
+    EQ_HARD_MAX_DB,
+    EQ_HARD_MIN_DB,
+    EQ_ROLES,
     LEVEL_INDEX,
+    OPT_EQ,
+    OPT_EQ_BANDS,
+    OPT_EQ_MAX_DB,
+    OPT_EQ_MIN_DB,
     OPT_MAX_DB,
     OPT_MIC_MAX_DB,
     OPT_MIC_MIN_DB,
@@ -171,7 +181,9 @@ class TesiraOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         self._load()
-        return self.async_show_menu(step_id="init", menu_options=["zones", "sources", "levels"])
+        return self.async_show_menu(
+            step_id="init", menu_options=["zones", "sources", "levels", "eq"]
+        )
 
     # -- zones ---------------------------------------------------------
 
@@ -330,6 +342,77 @@ class TesiraOptionsFlow(OptionsFlow):
             return labels
         except (TesiraConnectionError, ValueError):
             return {}
+
+    # -- microphone EQ -------------------------------------------------
+
+    async def async_step_eq(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        tags: dict[str, str] = self._options[OPT_EQ]
+        bands: dict[str, int] = self._options[OPT_EQ_BANDS]
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            new_tags = {g: (user_input.get(f"tag_{g}") or "").strip() for g in DEFAULT_EQ_GROUPS}
+            new_bands = {r: int(user_input[f"band_{r}"]) for r in EQ_ROLES}
+            low = float(user_input[OPT_EQ_MIN_DB])
+            high = float(user_input[OPT_EQ_MAX_DB])
+            for group, tag in new_tags.items():
+                if tag and not valid_tag(tag):
+                    errors[f"tag_{group}"] = "invalid_tag"
+            if errors:
+                pass
+            elif len(set(new_bands.values())) < len(new_bands):
+                errors["base"] = "invalid_bands"
+            elif low >= high:
+                errors["base"] = "invalid_eq_range"
+            elif errors := await self._async_check_eq_tags(tags, new_tags, new_bands["tiefen"]):
+                pass
+            else:
+                self._options[OPT_EQ] = new_tags
+                self._options[OPT_EQ_BANDS] = new_bands
+                self._options[OPT_EQ_MIN_DB] = low
+                self._options[OPT_EQ_MAX_DB] = high
+                return self.async_create_entry(data=self._options)
+        band_selector = NumberSelector(
+            NumberSelectorConfig(min=1, max=EQ_BAND_COUNT, step=1, mode=NumberSelectorMode.BOX)
+        )
+        db_selector = NumberSelector(
+            NumberSelectorConfig(
+                min=EQ_HARD_MIN_DB,
+                max=EQ_HARD_MAX_DB,
+                step=1,
+                mode=NumberSelectorMode.BOX,
+                unit_of_measurement="dB",
+            )
+        )
+        fields: dict[Any, Any] = {vol.Optional(f"tag_{group}"): str for group in DEFAULT_EQ_GROUPS}
+        fields.update({vol.Required(f"band_{role}"): band_selector for role in EQ_ROLES})
+        fields[vol.Required(OPT_EQ_MIN_DB)] = db_selector
+        fields[vol.Required(OPT_EQ_MAX_DB)] = db_selector
+        schema = vol.Schema(fields)
+        current = {
+            **{f"tag_{g}": t for g, t in tags.items()},
+            **{f"band_{r}": b for r, b in bands.items()},
+            OPT_EQ_MIN_DB: self._options[OPT_EQ_MIN_DB],
+            OPT_EQ_MAX_DB: self._options[OPT_EQ_MAX_DB],
+        }
+        return self.async_show_form(
+            step_id="eq",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or current),
+            errors=errors,
+        )
+
+    async def _async_check_eq_tags(
+        self, old: dict[str, str], new: dict[str, str], band: int
+    ) -> dict[str, str]:
+        """Read-only check (``get gain``) of changed EQ tags. Skipped when offline."""
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        if runtime is None:
+            return {}
+        errors: dict[str, str] = {}
+        for group, tag in new.items():
+            if tag and tag != old.get(group):
+                if await runtime.async_tag_exists(tag, ATTR_GAIN, band) is False:
+                    errors[f"tag_{group}"] = "unknown_tag"
+        return errors
 
     # -- level limits --------------------------------------------------
 

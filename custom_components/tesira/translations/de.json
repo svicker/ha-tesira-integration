@@ -43,7 +43,8 @@
         "menu_options": {
           "zones": "Zonen",
           "sources": "Quellenlisten",
-          "levels": "Lautstärke-Grenzen"
+          "levels": "Lautstärke-Grenzen",
+          "eq": "Mikrofon-Klang (EQ)"
         }
       },
       "zones": {
@@ -86,6 +87,20 @@
           "mic_min_db": "Mikrofonpegel Minimum (dB)",
           "mic_max_db": "Mikrofonpegel Maximum (dB)"
         }
+      },
+      "eq": {
+        "title": "Mikrofon-Klang (EQ)",
+        "description": "Instance Tag des Parametric-EQ-Bausteins je Mikrofon-Gruppe. Ist ein Tag leer, gibt es für diese Gruppe keine Entities. Home Assistant verstellt nur die Verstärkung (Gain) von drei Bändern (Tiefen, Präsenz, Höhen). Frequenz, Bandbreite und Filter bleiben, wie in Tesira Designer eingestellt. Bandnummern zählen ab 1. Geänderte Tags werden nur lesend gegen die Tesira geprüft.",
+        "data": {
+          "tag_mikrofon_1": "EQ-Tag Mikrofon 1",
+          "tag_mikrofon_2": "EQ-Tag Mikrofon 2",
+          "tag_aussen": "EQ-Tag Außen (optional)",
+          "band_tiefen": "Band für Tiefen",
+          "band_praesenz": "Band für Präsenz",
+          "band_hoehen": "Band für Höhen",
+          "eq_min_db": "Gain Minimum (dB)",
+          "eq_max_db": "Gain Maximum (dB)"
+        }
       }
     },
     "error": {
@@ -95,7 +110,9 @@
       "prefill_failed": "Das Gerät lieferte keine Eingangs-Labels. Liste von Hand eintragen.",
       "invalid_range": "Das Minimum muss kleiner als das Maximum sein.",
       "unknown_tag": "Auf der Tesira gibt es keinen Block mit diesem Tag.",
-      "invalid_mic_range": "Das Mikrofon-Minimum muss kleiner als das Maximum sein."
+      "invalid_mic_range": "Das Mikrofon-Minimum muss kleiner als das Maximum sein.",
+      "invalid_bands": "Jede der drei Rollen braucht ein eigenes Band.",
+      "invalid_eq_range": "Das Gain-Minimum muss kleiner als das Maximum sein."
     },
     "abort": {
       "no_routers": "Keine Zone hat einen Quellen-Router."
